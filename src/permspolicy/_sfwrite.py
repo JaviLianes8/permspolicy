@@ -9,9 +9,9 @@ from ._sf import ALPHA, KEY_CHARS, LCALPHA, TOKEN_CHARS
 def serialize_key(key: str) -> str:
     """Return ``key`` when it is a valid Dictionary or Parameter key."""
     if not key or (key[0] not in LCALPHA and key[0] != "*"):
-        raise PermissionsPolicyError(f"{key!r} is not a structured field key")
+        raise PermissionsPolicyError("key is not a structured field key")
     if any(char not in KEY_CHARS for char in key):
-        raise PermissionsPolicyError(f"{key!r} is not a structured field key")
+        raise PermissionsPolicyError("key is not a structured field key")
     return key
 
 
@@ -25,5 +25,5 @@ def is_token(value: str) -> bool:
 def serialize_string(value: str) -> str:
     """Serialize a String, refusing what a String cannot carry (CR, LF, non-ASCII)."""
     if any(not " " <= char <= "~" for char in value):
-        raise PermissionsPolicyError(f"{value!r} holds characters a String cannot carry")
+        raise PermissionsPolicyError("value holds characters a String cannot carry")
     return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'

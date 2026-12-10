@@ -18,7 +18,7 @@ _NONE = "'none'"
 def _directive(value: str, *, attribute: bool, strict: bool) -> Policy:
     """Run "Parse policy directive"; ``attribute`` says whether a target origin exists."""
     if not isinstance(value, str):
-        raise TypeError(f"a policy directive is a str, got {type(value).__name__}")
+        raise TypeError("a policy directive is a str")
     directive: dict[str, Allowlist] = {}
     for declaration in value.split(";"):
         tokens = [token for token in _ASCII_WHITESPACE.split(declaration) if token]
@@ -26,7 +26,7 @@ def _directive(value: str, *, attribute: bool, strict: bool) -> Policy:
             continue
         name, targetlist = tokens[0], tokens[1:]
         if strict and not _FEATURE_ID.fullmatch(name):
-            raise PermissionsPolicyError(f"{name!r} is not a feature identifier")
+            raise PermissionsPolicyError("feature name is not a feature identifier")
         if "*" in targetlist:
             directive[name] = Allowlist.everyone()
             continue
@@ -43,7 +43,7 @@ def _directive(value: str, *, attribute: bool, strict: bool) -> Policy:
                 if origin is not None and is_source_expression(origin):
                     origins[origin] = None
                 elif strict and keyword != _NONE:
-                    raise PermissionsPolicyError(f"{name}: {element!r} is not an origin")
+                    raise PermissionsPolicyError("entry is not an origin")
         directive[name] = Allowlist(False, has_self, has_src, tuple(origins))
     return Policy(directive)
 
@@ -79,14 +79,14 @@ def _serialize(policy: Policy | Mapping[str, AllowlistLike], *, attribute: bool)
     declarations: list[str] = []
     for name, allowlist in policy.items():
         if not _FEATURE_ID.fullmatch(name):
-            raise PermissionsPolicyError(f"{name!r} is not a feature identifier")
+            raise PermissionsPolicyError("feature name is not a feature identifier")
         if allowlist.includes_src and not attribute:
-            raise PermissionsPolicyError(f"{name}: 'src' exists only in the allow attribute")
+            raise PermissionsPolicyError("'src' exists only in the allow attribute")
         for expression in allowlist.expressions:
             # The attribute reads entries with the URL parser, which drops anything that is
             # not a URL (a bare host, a scheme alone): refuse those instead of losing them.
             if serialize_origin(expression) != expression:
-                raise PermissionsPolicyError(f"{name}: {expression!r} is not a serialized origin")
+                raise PermissionsPolicyError("expression is not a serialized origin")
         entries = ["'self'"] * allowlist.includes_self + ["'src'"] * allowlist.includes_src
         entries += list(allowlist.expressions)
         if allowlist.wildcard:
