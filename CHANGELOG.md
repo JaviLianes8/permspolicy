@@ -12,7 +12,8 @@ The header, iframe attribute and legacy field parsers keep their 0.2 calling
 conventions. Invalid values still raise the same exception types; validation
 errors describe the field without quoting the caller's value. The command line
 returns status 1 when a required stream fails, without printing a traceback.
-Use the JSON report for the names of unrecognised features.
+Invalid arguments retain status 2 when standard error is unavailable. Use
+the JSON report for the names of unrecognised features.
 
 ## [0.2.0]
 

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import io
 import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+
+from permspolicy._cli import main
 
 OUT_ERROR = b"permspolicy: stdout unavailable"
 IN_ERROR = b"permspolicy: stdin unavailable"
@@ -54,6 +57,8 @@ def test_closed_pipe_returns_one_without_repeating_the_write(
         ("2>&-", ("--strict", "camera=("), 1, b""),
         ("2>/dev/full", ("--strict", "camera=("), 1, b""),
         ("2>&-", ("--help",), 0, b""),
+        ("2>&-", ("--fixture-unrecognised",), 2, b""),
+        ("2>/dev/full", ("--fixture-unrecognised",), 2, b""),
         ("1>&- 2>&-", ("--help",), 1, b""),
     ],
 )
@@ -70,7 +75,7 @@ def test_unavailable_descriptors_have_predictable_output(
     )
     assert result.returncode == expected
     assert result.stderr.strip() == error
-    if expected == 1:
+    if expected in {1, 2}:
         assert result.stdout == b""
     elif args == ("--help",):
         assert result.stdout.startswith(b"usage:")
@@ -92,3 +97,59 @@ def test_bad_argument_is_not_copied_into_diagnostics(unbuffered: bool) -> None:
     assert result.stderr.startswith(b"usage:")
     assert result.stderr.splitlines()[-1] == b"permspolicy: invalid arguments"
     assert b"fixture-unrecognised" not in result.stderr
+
+
+@pytest.mark.parametrize("unbuffered", [False, True])
+def test_bad_argument_is_still_usage_error_when_stderr_pipe_is_closed(unbuffered: bool) -> None:
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        result = subprocess.run(
+            _cmd(unbuffered, "--fixture-unrecognised"),
+            stdout=subprocess.PIPE,
+            stderr=writer,
+            env=CHILD_ENV,
+            timeout=10,
+        )
+    finally:
+        os.close(writer)
+    assert result.returncode == 2
+    assert result.stdout == b""
+
+
+def test_help_on_closed_caller_stdout_is_an_io_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    stream = io.StringIO()
+    stream.close()
+    diagnostics = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", stream)
+    monkeypatch.setattr(sys, "stderr", diagnostics)
+    assert main(["--help"]) == 1
+    assert diagnostics.getvalue().strip() == OUT_ERROR.decode()
+
+
+class _FailingWriter(io.StringIO):
+    def write(self, text: str, /) -> int:
+        raise OSError("fixture: write fails")
+
+
+def test_main_leaves_caller_streams_open_on_io_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    stream = _FailingWriter()
+    diagnostics = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", stream)
+    monkeypatch.setattr(sys, "stderr", diagnostics)
+    assert main(["camera=()"]) == 1
+    assert sys.stdout is stream and not stream.closed
+    assert sys.stderr is diagnostics and not diagnostics.closed
+    assert diagnostics.getvalue().strip() == OUT_ERROR.decode()
+
+
+def test_usage_error_ignores_failed_caller_stderr(monkeypatch: pytest.MonkeyPatch) -> None:
+    output = io.StringIO()
+    diagnostics = _FailingWriter()
+    monkeypatch.setattr(sys, "stdout", output)
+    monkeypatch.setattr(sys, "stderr", diagnostics)
+    with pytest.raises(SystemExit) as caught:
+        main(["--fixture-unrecognised"])
+    assert caught.value.code == 2
+    assert output.getvalue() == ""
+    assert sys.stderr is diagnostics and not diagnostics.closed

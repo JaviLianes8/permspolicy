@@ -29,8 +29,10 @@ def _write(text: str, stream: TextIO | None, name: str) -> None:
         stream.flush()
     except (OSError, ValueError):
         # A buffered stream may try the same failed write at interpreter shutdown.
-        with suppress(OSError, ValueError):
-            stream.close()
+        owned = stream is sys.__stdout__ or stream is sys.__stderr__
+        if owned:
+            with suppress(OSError, ValueError):
+                stream.close()
         raise _StreamError(name) from None
 
 
@@ -48,6 +50,14 @@ class _Writer(Protocol):
     def write(self, text: str, /) -> object: ...
 
 
+class _PlainFormatter(argparse.HelpFormatter):
+    def _set_color(self, color: bool) -> None:
+        # Python 3.14 otherwise probes stdout even when formatting an error.
+        setter = getattr(super(), "_set_color", None)
+        if setter is not None:
+            setter(False)
+
+
 class _Parser(argparse.ArgumentParser):
     def print_help(self, file: _Writer | None = None) -> None:
         if file is None:
@@ -56,7 +66,8 @@ class _Parser(argparse.ArgumentParser):
             super().print_help(file)
 
     def error(self, message: str) -> NoReturn:
-        _write(self.format_usage() + "permspolicy: invalid arguments\n", sys.stderr, "stderr")
+        with suppress(_StreamError):
+            _write(self.format_usage() + "permspolicy: invalid arguments\n", sys.stderr, "stderr")
         self.exit(2)
 
 
@@ -82,6 +93,7 @@ def _report(policy: Policy, args: argparse.Namespace) -> dict[str, object]:
 
 def _parser() -> argparse.ArgumentParser:
     parser = _Parser(
+        formatter_class=_PlainFormatter,
         prog="permspolicy",
         description="Read a Permissions-Policy value (or, with --allow or --feature-policy, "
         "the other syntax) from the argument or standard input and print it as JSON, or "
