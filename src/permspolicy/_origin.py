@@ -106,6 +106,9 @@ def serialize_origin(url: str) -> str | None:
     custom scheme). Only http, https, ws, wss and ftp have tuple origins, plus ``blob:``
     URLs whose inner URL is http or https. Hosts are lower-cased and a default port is
     dropped. Non-ASCII hosts, IPv6 literals and short IPv4 forms are refused.
+
+    >>> serialize_origin('https://maps.example:443/a')
+    'https://maps.example'
     """
     origin = parse_origin(url)
     return None if origin is None else origin.serialize()

@@ -20,6 +20,9 @@ class Allowlist:
     ``includes_src`` (the iframe ``src`` origin, only in the ``allow`` attribute) and
     ``expressions``, the source expressions in order and without repeats. An allowlist
     with none of them disables the feature.
+
+    >>> Allowlist.of('self').entries()
+    ('self',)
     """
 
     wildcard: bool = False
@@ -130,6 +133,9 @@ class Policy(Mapping[str, Allowlist]):
 
     ``report_to`` maps a feature to the reporting endpoint named by its ``report-to``
     parameter. Two policies are equal when both mappings are.
+
+    >>> tuple(Policy({'camera': []}))
+    ('camera',)
     """
 
     __slots__ = ("_features", "_report_to")

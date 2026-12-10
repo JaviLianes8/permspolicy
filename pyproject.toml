@@ -71,6 +71,6 @@ python_version = "3.10"
 strict = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "src", "GUIDE.md"]
 pythonpath = ["src"]
-addopts = "-q"
+addopts = "-q --doctest-modules --doctest-glob=GUIDE.md"

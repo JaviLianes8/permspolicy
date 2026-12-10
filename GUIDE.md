@@ -28,3 +28,13 @@ syntax errors the exception provides an offset; do not parse its message.
     ... except PermissionsPolicyError as exc:
     ...     print(isinstance(exc.offset, int))
     True
+
+Use the feature sets as a catalogue snapshot, not as browser capability tests:
+
+    >>> from permspolicy import (KNOWN_FEATURES, STANDARDIZED_FEATURES,
+    ...     EXPERIMENTAL_FEATURES, PROPOSED_FEATURES, RETIRED_FEATURES)
+    >>> KNOWN_FEATURES == (STANDARDIZED_FEATURES | EXPERIMENTAL_FEATURES |
+    ...                   PROPOSED_FEATURES)
+    True
+    >>> KNOWN_FEATURES.isdisjoint(RETIRED_FEATURES)
+    True

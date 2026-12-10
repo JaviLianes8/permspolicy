@@ -58,6 +58,9 @@ def parse_allow(value: str, *, strict: bool = False) -> Policy:
     Entries that are not URLs with a tuple origin, ``'none'`` included, are dropped;
     ``strict=True`` raises :class:`PermissionsPolicyError` for them (except ``'none'``)
     and for names that are not feature identifiers.
+
+    >>> parse_allow("camera")['camera'].includes_src
+    True
     """
     return _directive(value, attribute=True, strict=strict)
 
@@ -67,6 +70,9 @@ def parse_feature_policy(value: str, *, strict: bool = False) -> Policy:
 
     The syntax is the one of :func:`parse_allow`, read without a target origin as the spec
     algorithm does: ``'src'`` is dropped and a feature with no entries is disabled.
+
+    >>> parse_feature_policy("camera")['camera'].disabled
+    True
     """
     return _directive(value, attribute=False, strict=strict)
 
@@ -101,10 +107,17 @@ def build_allow(policy: Policy | Mapping[str, AllowlistLike]) -> str:
     An empty allowlist is written ``'none'`` (an empty one would mean ``'src'``). Entries
     must be serialized origins (``https://a.example``); ``report-to`` and names that are
     not feature identifiers raise :class:`PermissionsPolicyError`.
+
+    >>> build_allow({'camera': []})
+    "camera 'none'"
     """
     return _serialize(policy, attribute=True)
 
 
 def build_feature_policy(policy: Policy | Mapping[str, AllowlistLike]) -> str:
-    """Serialize a policy as a legacy ``Feature-Policy`` value; ``src`` is refused."""
+    """Serialize a policy as a legacy ``Feature-Policy`` value; ``src`` is refused.
+
+    >>> build_feature_policy({'camera': []})
+    "camera 'none'"
+    """
     return _serialize(policy, attribute=False)

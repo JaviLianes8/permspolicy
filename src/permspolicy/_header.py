@@ -80,6 +80,9 @@ def parse(header: FieldValue, *, strict: bool = False) -> Policy:
     does. With ``strict=True`` both cases raise :class:`PermissionsPolicyError` instead,
     with ``offset`` set for syntax errors.
     Feature names are not filtered: see :meth:`Policy.unknown`.
+
+    >>> parse('camera=()')['camera'].disabled
+    True
     """
     text = _join(header)
     try:
@@ -110,6 +113,9 @@ def build(policy: Policy | Mapping[str, AllowlistLike]) -> str:
     raises :class:`PermissionsPolicyError`, so the result always parses back to the same
     policy and cannot carry a line break. ``src`` exists only in the ``allow`` attribute
     and is refused here.
+
+    >>> build({'camera': []})
+    'camera=()'
     """
     if not isinstance(policy, Policy):
         policy = Policy(policy)
