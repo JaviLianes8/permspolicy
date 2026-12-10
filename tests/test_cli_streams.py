@@ -11,6 +11,7 @@ import pytest
 
 OUT_ERROR = b"permspolicy: stdout unavailable"
 IN_ERROR = b"permspolicy: stdin unavailable"
+CHILD_ENV = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")}
 
 
 def _cmd(unbuffered: bool, *args: str) -> list[str]:
@@ -26,7 +27,11 @@ def test_closed_pipe_returns_one_without_repeating_the_write(
     os.close(reader)
     try:
         result = subprocess.run(
-            _cmd(unbuffered, *args), stdout=writer, stderr=subprocess.PIPE, timeout=10
+            _cmd(unbuffered, *args),
+            stdout=writer,
+            stderr=subprocess.PIPE,
+            env=CHILD_ENV,
+            timeout=10,
         )
     finally:
         os.close(writer)
@@ -60,6 +65,7 @@ def test_unavailable_descriptors_have_predictable_output(
         ["sh", "-c", 'exec "$@" ' + redirect, "test", *_cmd(unbuffered, *args)],
         stdin=subprocess.DEVNULL,
         capture_output=True,
+        env=CHILD_ENV,
         timeout=10,
     )
     assert result.returncode == expected
@@ -78,6 +84,7 @@ def test_bad_argument_is_not_copied_into_diagnostics(unbuffered: bool) -> None:
         _cmd(unbuffered, "--fixture-unrecognised"),
         stdin=subprocess.DEVNULL,
         capture_output=True,
+        env=CHILD_ENV,
         timeout=10,
     )
     assert result.returncode == 2
