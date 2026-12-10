@@ -44,6 +44,9 @@ def is_source_expression(text: object) -> bool:
     That is a CSP3 ``scheme-source`` (``https:``) or ``host-source``
     (``https://*.a.example:443/path``, ``a.example``), the only entries an allowlist
     String may hold. Keywords such as ``'self'`` are not source expressions here.
+
+    >>> is_source_expression('https:')
+    True
     """
     return isinstance(text, str) and parse_source(text) is not None
 

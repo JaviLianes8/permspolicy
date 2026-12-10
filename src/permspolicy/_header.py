@@ -20,7 +20,7 @@ def _line(value: object) -> str:
         return bytes(value).decode("latin-1")
     if isinstance(value, str):
         return value
-    raise TypeError(f"a field line is str or bytes, got {type(value).__name__}")
+    raise TypeError("a field line is str or bytes")
 
 
 def _join(header: object) -> str:
@@ -31,7 +31,7 @@ def _join(header: object) -> str:
     if isinstance(header, Iterable):
         # RFC 9651 section 4.2: field lines are combined with a comma before parsing.
         return ", ".join(_line(line) for line in header)
-    raise TypeError(f"a header is str, bytes or field lines, got {type(header).__name__}")
+    raise TypeError("a header is str, bytes or field lines")
 
 
 def _is_string(item: object) -> bool:
@@ -49,7 +49,7 @@ def _allowlist(
         return Allowlist(expressions=(str(value),))
     if not isinstance(value, list):
         if strict:
-            raise PermissionsPolicyError(f"{name}: {value!r} is not an allowlist")
+            raise PermissionsPolicyError("value is not an allowlist")
         # "Construct policy from dictionary and origin" still declares the feature with an
         # empty allowlist: a value of any other form disables it rather than being skipped.
         return Allowlist()
@@ -64,7 +64,7 @@ def _allowlist(
         elif _is_string(item) and is_source_expression(item):
             expressions[str(item)] = None
         elif strict:
-            raise PermissionsPolicyError(f"{name}: {item!r} is not an allowlist entry")
+            raise PermissionsPolicyError("item is not an allowlist entry")
     return Allowlist(includes_self=found_self, expressions=tuple(expressions))
 
 
@@ -80,6 +80,9 @@ def parse(header: FieldValue, *, strict: bool = False) -> Policy:
     does. With ``strict=True`` both cases raise :class:`PermissionsPolicyError` instead,
     with ``offset`` set for syntax errors.
     Feature names are not filtered: see :meth:`Policy.unknown`.
+
+    >>> parse('camera=()')['camera'].disabled
+    True
     """
     text = _join(header)
     try:
@@ -96,7 +99,7 @@ def parse(header: FieldValue, *, strict: bool = False) -> Policy:
         if isinstance(endpoint, Token):
             report_to[name] = str(endpoint)
         elif endpoint is not None and strict:
-            raise PermissionsPolicyError(f"{name}: report-to must be a Token, got {endpoint!r}")
+            raise PermissionsPolicyError("report-to must be a Token")
     return Policy(features, report_to)
 
 
@@ -110,6 +113,9 @@ def build(policy: Policy | Mapping[str, AllowlistLike]) -> str:
     raises :class:`PermissionsPolicyError`, so the result always parses back to the same
     policy and cannot carry a line break. ``src`` exists only in the ``allow`` attribute
     and is refused here.
+
+    >>> build({'camera': []})
+    'camera=()'
     """
     if not isinstance(policy, Policy):
         policy = Policy(policy)
@@ -117,7 +123,7 @@ def build(policy: Policy | Mapping[str, AllowlistLike]) -> str:
     for name, allowlist in policy.items():
         key = serialize_key(name)
         if allowlist.includes_src:
-            raise PermissionsPolicyError(f"{name}: 'src' cannot appear in a header")
+            raise PermissionsPolicyError("'src' cannot appear in a header")
         if allowlist.wildcard:
             value = "*"
         else:
@@ -127,7 +133,7 @@ def build(policy: Policy | Mapping[str, AllowlistLike]) -> str:
         endpoint = policy.report_to.get(name)
         if endpoint is not None:
             if not is_token(endpoint):
-                raise PermissionsPolicyError(f"{name}: report-to {endpoint!r} is not a Token")
+                raise PermissionsPolicyError("report-to endpoint is not a Token")
             value += f";report-to={endpoint}"
         members.append(f"{key}={value}")
     return ", ".join(members)

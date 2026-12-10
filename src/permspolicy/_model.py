@@ -20,6 +20,9 @@ class Allowlist:
     ``includes_src`` (the iframe ``src`` origin, only in the ``allow`` attribute) and
     ``expressions``, the source expressions in order and without repeats. An allowlist
     with none of them disables the feature.
+
+    >>> Allowlist.of('self').entries()
+    ('self',)
     """
 
     wildcard: bool = False
@@ -37,7 +40,7 @@ class Allowlist:
             raise TypeError("expressions is a tuple of str")
         for expression in self.expressions:
             if not is_source_expression(expression):
-                raise PermissionsPolicyError(f"{expression!r} is not a source expression")
+                raise PermissionsPolicyError("expression is not a source expression")
         if len(set(self.expressions)) != len(self.expressions):
             raise PermissionsPolicyError("expressions repeat an entry")
         if self.wildcard and (self.includes_self or self.includes_src or self.expressions):
@@ -64,11 +67,11 @@ class Allowlist:
         expressions: dict[str, None] = {}  # an ordered set, so repeats cost nothing
         for entry in entries:
             if not isinstance(entry, str):
-                raise TypeError(f"an allowlist entry is a str, got {entry!r}")
+                raise TypeError("an allowlist entry is a str")
             if entry in flags:
                 flags[entry] = True
             elif not is_source_expression(entry):
-                raise PermissionsPolicyError(f"{entry!r} is not '*', 'self', 'src' or a source")
+                raise PermissionsPolicyError("entry is not '*', 'self', 'src' or a source")
             else:
                 expressions[entry] = None
         return cls(flags["*"], flags["self"], flags["src"], tuple(expressions))
@@ -122,7 +125,7 @@ def to_allowlist(value: AllowlistLike) -> Allowlist:
         return Allowlist.of(value)
     if isinstance(value, Iterable):
         return Allowlist.of(*value)
-    raise TypeError(f"an allowlist is an Allowlist or entries, got {value!r}")
+    raise TypeError("an allowlist is an Allowlist or entries")
 
 
 class Policy(Mapping[str, Allowlist]):
@@ -130,6 +133,9 @@ class Policy(Mapping[str, Allowlist]):
 
     ``report_to`` maps a feature to the reporting endpoint named by its ``report-to``
     parameter. Two policies are equal when both mappings are.
+
+    >>> tuple(Policy({'camera': []}))
+    ('camera',)
     """
 
     __slots__ = ("_features", "_report_to")
@@ -140,16 +146,16 @@ class Policy(Mapping[str, Allowlist]):
         report_to: Mapping[str, str] | None = None,
     ) -> None:
         if features is not None and not isinstance(features, Mapping):
-            raise TypeError(f"features is a mapping, got {type(features).__name__}")
+            raise TypeError("features is a mapping")
         checked: dict[str, Allowlist] = {}
         for name, value in (features or {}).items():
             if not isinstance(name, str):
-                raise TypeError(f"a feature name is a str, got {name!r}")
+                raise TypeError("a feature name is a str")
             checked[name] = to_allowlist(value)
         endpoints = dict(report_to or {})
         for name, endpoint in endpoints.items():
             if name not in checked or not isinstance(endpoint, str):
-                raise PermissionsPolicyError(f"report-to for {name!r} needs the feature and a str")
+                raise PermissionsPolicyError("report-to needs the feature and a str")
         self._features = MappingProxyType(checked)
         self._report_to = MappingProxyType(endpoints)
 

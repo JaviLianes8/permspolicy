@@ -16,7 +16,7 @@ from ._model import Allowlist, Policy
 from ._origin import serialize_origin
 from ._source import is_source_expression
 
-__version__ = "0.2.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "EXPERIMENTAL_FEATURES",

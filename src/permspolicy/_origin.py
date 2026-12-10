@@ -71,7 +71,7 @@ def _host(text: str) -> str | None:
 def parse_origin(url: str) -> Origin | None:
     """Return the tuple origin of ``url``, or None when it fails or the origin is opaque."""
     if not isinstance(url, str):
-        raise TypeError(f"a URL is a str, got {type(url).__name__}")
+        raise TypeError("a URL is a str")
     text = url.strip(_C0_OR_SPACE).replace("\t", "").replace("\n", "").replace("\r", "")
     scheme, colon, rest = text.partition(":")
     scheme = ascii_lower(scheme)
@@ -106,6 +106,9 @@ def serialize_origin(url: str) -> str | None:
     custom scheme). Only http, https, ws, wss and ftp have tuple origins, plus ``blob:``
     URLs whose inner URL is http or https. Hosts are lower-cased and a default port is
     dropped. Non-ASCII hosts, IPv6 literals and short IPv4 forms are refused.
+
+    >>> serialize_origin('https://maps.example:443/a')
+    'https://maps.example'
     """
     origin = parse_origin(url)
     return None if origin is None else origin.serialize()

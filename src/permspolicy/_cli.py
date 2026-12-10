@@ -6,6 +6,8 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from contextlib import suppress
+from typing import NoReturn, Protocol, TextIO
 
 from ._attr import build_allow, parse_allow, parse_feature_policy
 from ._errors import PermissionsPolicyError
@@ -13,6 +15,60 @@ from ._header import build, parse
 from ._model import Policy
 
 EXIT_INVALID = 1
+
+
+class _StreamError(OSError):
+    pass
+
+
+def _write(text: str, stream: TextIO | None, name: str) -> None:
+    if stream is None:
+        raise _StreamError(name)
+    try:
+        stream.write(text)
+        stream.flush()
+    except (OSError, ValueError):
+        # A buffered stream may try the same failed write at interpreter shutdown.
+        owned = stream is sys.__stdout__ or stream is sys.__stderr__
+        if owned:
+            with suppress(OSError, ValueError):
+                stream.close()
+        raise _StreamError(name) from None
+
+
+def _read_stdin() -> str:
+    if sys.stdin is None:
+        raise _StreamError("stdin")
+    try:
+        # Every input byte can reach the policy parser.
+        return sys.stdin.buffer.read().decode("latin-1")
+    except (OSError, ValueError):
+        raise _StreamError("stdin") from None
+
+
+class _Writer(Protocol):
+    def write(self, text: str, /) -> object: ...
+
+
+class _PlainFormatter(argparse.HelpFormatter):
+    def _set_color(self, color: bool) -> None:
+        # Python 3.14 otherwise probes stdout even when formatting an error.
+        setter = getattr(super(), "_set_color", None)
+        if setter is not None:
+            setter(False)
+
+
+class _Parser(argparse.ArgumentParser):
+    def print_help(self, file: _Writer | None = None) -> None:
+        if file is None:
+            _write(self.format_help(), sys.stdout, "stdout")
+        else:
+            super().print_help(file)
+
+    def error(self, message: str) -> NoReturn:
+        with suppress(_StreamError):
+            _write(self.format_usage() + "permspolicy: invalid arguments\n", sys.stderr, "stderr")
+        self.exit(2)
 
 
 def _report(policy: Policy, args: argparse.Namespace) -> dict[str, object]:
@@ -36,7 +92,8 @@ def _report(policy: Policy, args: argparse.Namespace) -> dict[str, object]:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
+        formatter_class=_PlainFormatter,
         prog="permspolicy",
         description="Read a Permissions-Policy value (or, with --allow or --feature-policy, "
         "the other syntax) from the argument or standard input and print it as JSON, or "
@@ -62,9 +119,18 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line; returns the process exit code."""
+    try:
+        return _run(argv)
+    except _StreamError as error:
+        if str(error) != "stderr":
+            with suppress(_StreamError):
+                _write(f"permspolicy: {error} unavailable\n", sys.stderr, "stderr")
+        return EXIT_INVALID
+
+
+def _run(argv: Sequence[str] | None) -> int:
     args = _parser().parse_args(argv)
-    # ISO-8859-1 maps every octet, so no input byte can stop the program before parsing.
-    text = args.value if args.value is not None else sys.stdin.buffer.read().decode("latin-1")
+    text = args.value if args.value is not None else _read_stdin()
     text = text.strip(" \t\r\n")
     try:
         if args.allow:
@@ -74,15 +140,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             policy = parse(text, strict=args.strict)
         if args.to_header:
-            print(build(policy))
+            _write(build(policy) + "\n", sys.stdout, "stdout")
         elif args.to_allow:
-            print(build_allow(policy))
+            _write(build_allow(policy) + "\n", sys.stdout, "stdout")
         else:
-            print(json.dumps(_report(policy, args), indent=2))
+            _write(json.dumps(_report(policy, args), indent=2) + "\n", sys.stdout, "stdout")
     except PermissionsPolicyError as error:
-        print(f"permspolicy: {error}", file=sys.stderr)
+        _write(f"permspolicy: {error}\n", sys.stderr, "stderr")
         return EXIT_INVALID
     if args.check and policy.unknown():
-        print(f"permspolicy: unknown features: {', '.join(policy.unknown())}", file=sys.stderr)
+        _write("permspolicy: unknown features\n", sys.stderr, "stderr")
         return EXIT_INVALID
     return 0

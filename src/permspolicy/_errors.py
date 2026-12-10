@@ -8,6 +8,9 @@ class PermissionsPolicyError(ValueError):
 
     ``offset`` is the position in the field value where a strict parse stopped, or None
     when the error is not about a position in a value.
+
+    >>> PermissionsPolicyError('invalid field', 3).offset
+    3
     """
 
     def __init__(self, message: str, offset: int | None = None) -> None:
