@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-10
+
+The header, iframe attribute and legacy field parsers keep their 0.2 calling
+conventions. Invalid values still raise the same exception types; validation
+errors describe the field without quoting the caller's value.
+
 ## [0.2.0]
 
 ### Changed

@@ -11,7 +11,7 @@ pip install permspolicy
 
 ## Usage
 
-Read a header the way a browser does, and ask what it allows:
+Read the declared directives from a header, and ask what it allows:
 
 ```python
 from permspolicy import parse
@@ -157,10 +157,10 @@ spec would ignore, and `--check` exits 1 when a feature name is not in the featu
 
 ## Why
 
-Permissions-Policy builders already exist, but they are write-only and tied to a
-framework, and none reads a header back the way a browser does. permspolicy parses on
-the structured field grammar, builds only what parses back, answers whether an origin is
-allowed, and handles the `allow` attribute and the legacy header too.
+Use this when a field already exists and you need to inspect it before writing a new
+one. No running browser or web framework is required. The header parser uses
+the structured field grammar. Separate entry points handle the iframe attribute
+and the legacy header.
 
 ## Reference files
 
@@ -171,7 +171,9 @@ against `tests/upstream/MANIFEST.json`. Without them, the tests that read them s
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/JaviLianes8/permspolicy/blob/main/LICENSE).
+
+See the [guide](https://github.com/JaviLianes8/permspolicy/blob/main/GUIDE.md) and [changelog](https://github.com/JaviLianes8/permspolicy/blob/main/CHANGELOG.md).
 
 ## Links
 
