@@ -1,5 +1,7 @@
 # permspolicy
 
+[![Lianes8 Certified](https://lianes8studio.com/certified/lianes8-certified-badge.svg)](https://lianes8studio.com/certified)
+
 Parse, build and check the HTTP `Permissions-Policy` header, the iframe `allow` attribute
 and the legacy `Feature-Policy` header, with a typed, zero-dependency API.
 
