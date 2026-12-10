@@ -92,7 +92,11 @@ def test_invalid_values_exit_one_with_a_message(
 
 def test_check_exits_one_on_unknown_features(capsys: pytest.CaptureFixture[str]) -> None:
     code, out, err = _run(["--check", "camera=(), geolocaton=()"], capsys)
-    assert code == 1 and "geolocaton" in err and json.loads(out)["unknown"] == ["geolocaton"]
+    assert (
+        code == 1
+        and err == "permspolicy: unknown features\n"
+        and json.loads(out)["unknown"] == ["geolocaton"]
+    )
     assert _run(["--check", "camera=()"], capsys)[0] == 0
 
 

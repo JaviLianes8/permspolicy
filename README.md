@@ -137,7 +137,7 @@ spec would ignore, and `--check` exits 1 when a feature name is not in the featu
 | `Allowlist` | Frozen allowlist: `wildcard`, `includes_self`, `includes_src`, `expressions`, `allows()`. |
 | `serialize_origin(url)` | The origin of a URL (`https://a.example:8443`), or None when it is opaque. |
 | `is_source_expression(text)` | True for an entry the header accepts (`https:`, `*.a.example`, an origin). |
-| `KNOWN_FEATURES` | Every standardized, proposed and experimental feature name. |
+| `KNOWN_FEATURES` | Standardized, proposed and experimental names from the pinned catalogue. |
 | `STANDARDIZED_FEATURES`, `PROPOSED_FEATURES`, `EXPERIMENTAL_FEATURES`, `RETIRED_FEATURES` | The features list by status. |
 | `PermissionsPolicyError` | A `ValueError` for invalid policies and strict parse failures, with `offset`. |
 
